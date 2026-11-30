@@ -1,9 +1,88 @@
 import BlogsDetails from "./_components";
 import { gql } from "graphql-tag";
 import { graphqlQuery } from "@/lib/graphql-client";
+import { GET_DETAIL_BY_SLUG } from "@/queries/blogs";
+import { siteConfig } from "@/shared/config/site";
+import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+function resolveOgImage(url?: string | null): string {
+  if (!url) return siteConfig.ogImage;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return siteConfig.ogImage;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const slugDecode = decodeURIComponent(slug);
+  const postUrl = `${siteConfig.url}${encodeURIComponent(slugDecode)}/`;
+
+  try {
+    const res = await graphqlQuery(
+      GET_DETAIL_BY_SLUG,
+      {
+        filters: { slug: { eq: slugDecode } },
+        status: "PUBLISHED",
+      },
+      { tags: ["blog"] }
+    );
+    const blog = res?.blogs?.at(0);
+    if (!blog || blog.isComingSoon) {
+      return {
+        alternates: { canonical: postUrl },
+      };
+    }
+
+    const title = blog.title?.trim() || siteConfig.name;
+    const description = blog.description?.trim() || siteConfig.description;
+    const imageUrl = resolveOgImage(blog.image?.url);
+    const imageAlt = blog.image?.alternativeText?.trim() || title;
+    const isDefaultImage = imageUrl === siteConfig.ogImage;
+
+    return {
+      title,
+      description,
+      alternates: {
+        canonical: postUrl,
+      },
+      openGraph: {
+        type: "article",
+        locale: "en_US",
+        siteName: siteConfig.siteName,
+        url: postUrl,
+        title,
+        description,
+        images: [
+          {
+            url: imageUrl,
+            ...(imageUrl.startsWith("https://") ? { secureUrl: imageUrl } : {}),
+            ...(isDefaultImage ? { width: 1200, height: 630, type: "image/png" } : {}),
+            alt: imageAlt,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [{ url: imageUrl, alt: imageAlt }],
+      },
+      other: {
+        "twitter:domain": "mezon.ai",
+        "twitter:url": postUrl,
+      },
+    };
+  } catch {
+    return {
+      alternates: { canonical: postUrl },
+    };
+  }
 }
 
 // Generate static paths for all blog posts

@@ -7,11 +7,48 @@ import { Metadata } from 'next';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://mezon.ai'),
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  alternates: {
+    canonical: siteConfig.url,
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: siteConfig.siteName,
+    url: siteConfig.url,
+    title: siteConfig.name,
+    description: siteConfig.description,
+    images: [
+      {
+        url: siteConfig.ogImage,
+        secureUrl: siteConfig.ogImage,
+        width: 1200,
+        height: 630,
+        type: 'image/png',
+        alt: siteConfig.name,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: siteConfig.name,
+    description: siteConfig.description,
+    images: [
+      {
+        url: siteConfig.ogImage,
+        alt: siteConfig.name,
+      },
+    ],
+  },
+  other: {
+    'twitter:domain': 'mezon.ai',
+    'twitter:url': siteConfig.url,
+  },
   icons: [{ rel: 'icon', url: '/favicon.ico' }],
 };
 
